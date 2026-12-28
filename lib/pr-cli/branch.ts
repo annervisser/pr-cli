@@ -13,6 +13,30 @@ export function convertToValidBranchName(message: string): string {
 	return slugify(message).slice(0, Config.maxBranchNameLength);
 }
 
+export function applyBranchPrefix(branchName: string, prefix: string): string {
+	const normalizedPrefix = normalizeBranchPrefix(prefix);
+	if (!normalizedPrefix) {
+		return branchName;
+	}
+
+	const prefixedBranchName = branchName.startsWith(normalizedPrefix)
+		? branchName
+		: `${normalizedPrefix}${branchName}`;
+
+	if (prefixedBranchName.length <= Config.maxBranchNameLength) {
+		return prefixedBranchName;
+	}
+
+	return prefixedBranchName
+		.slice(0, Config.maxBranchNameLength)
+		.replace(/[/-]+$/, '');
+}
+
+function normalizeBranchPrefix(prefix: string): string {
+	const trimmed = prefix.trim().replace(/^\/+|\/+$/g, '');
+	return trimmed ? `${trimmed}/` : '';
+}
+
 export async function assertValidBranchName(branchName: string) {
 	if (!await Git.isValidBranchName(branchName)) {
 		throw new InvalidBranchNameError(`Branch name "${branchName}" is invalid`);

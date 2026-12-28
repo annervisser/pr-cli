@@ -5,10 +5,12 @@ import { Git } from '../../lib/git/git.ts';
 import { GH, type PullRequest } from '../../lib/github/gh.ts';
 import { Gum } from '../../lib/gum/gum.ts';
 import {
+	applyBranchPrefix,
 	assertValidBranchName,
 	convertToValidBranchName,
 	getDefaultBranch,
 } from '../../lib/pr-cli/branch.ts';
+import { getBranchPrefix } from '../../lib/pr-cli/config.ts';
 import type { Commit } from '../../lib/git/commit.ts';
 import { getPullRemote, getPushRemote } from '../../lib/pr-cli/remotes.ts';
 import { checkDependencies } from './steps/check-dependencies.ts';
@@ -42,6 +44,11 @@ export const pickCommand = new Command()
 	.option('--force', 'Overwrite existing branch, and force push to it')
 	.group('Inputs')
 	.option('-b, --branch <branchName:string>', 'Name to use for the new branch')
+	.option(
+		'--branch-prefix <prefix:string>',
+		'Prefix for generated branch names (overrides PR_CLI_BRANCH_PREFIX)',
+	)
+	.option('--no-branch-prefix', 'Disable branch prefix (overrides PR_CLI_BRANCH_PREFIX)')
 	.option('-B, --base <baseBranch:string>', 'The branch into which you want your code merged')
 	.option('-c, --commits <commitSha...:string>', 'Commits to cherry-pick')
 	.option('--pull-remote <remote:string>', 'Remote to use for fetching')
@@ -115,7 +122,11 @@ export const pickCommand = new Command()
 		assertValidTitle(title);
 		log.debug(`Using pull request title: ${title}`);
 
-		const branchName = options.branch ?? convertToValidBranchName(title);
+		const branchName = options.branch ??
+			applyBranchPrefix(
+				convertToValidBranchName(title),
+				getBranchPrefix(options.branchPrefix),
+			);
 		await assertValidBranchName(branchName);
 
 		const remoteBranchExists = await Git.doesBranchExist(`${options.pushRemote}/${branchName}`);
