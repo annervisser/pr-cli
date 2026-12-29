@@ -27,6 +27,9 @@ export const pullRequestCommand = new Command()
 	.option('--draft', 'Mark the created pull request as Draft')
 	.option('--title <title:string>', 'Title for the pull request')
 	.action(async (options) => {
+		if (options.web && options.draft) {
+			throw new Error('The --draft option is not supported with --web');
+		}
 		await checkDependencies();
 
 		options.pullRemote ??= await getPullRemote();

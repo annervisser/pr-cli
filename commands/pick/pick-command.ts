@@ -40,6 +40,9 @@ export const pickCommand = new Command()
 		conflicts: optionsThatRequirePR,
 	})
 	.option('--force', 'Overwrite existing branch, and force push to it')
+	.option('--web', 'Open the web browser to create a pull request', {
+		conflicts: optionsThatDisablePR,
+	})
 	.group('Inputs')
 	.option('-b, --branch <branchName:string>', 'Name to use for the new branch')
 	.option('-B, --base <baseBranch:string>', 'The branch into which you want your code merged')
@@ -56,6 +59,9 @@ export const pickCommand = new Command()
 	.arguments('[baseBranch:string]')
 	.help({ hints: false })
 	.action(async (options, _baseBranch) => {
+		if (options.web && options.draft) {
+			throw new Error('The --draft option is not supported with --web');
+		}
 		await checkDependencies();
 
 		options.pullRemote ??= await getPullRemote();
@@ -124,6 +130,11 @@ export const pickCommand = new Command()
 			// Start this check early to save some waiting time
 			existingPullRequestPromise = GH.getPullRequestInfoForBranch(branchName);
 		}
+		if (options.web && existingPullRequestPromise && await existingPullRequestPromise) {
+			throw new Error(
+				'The --web option is not supported when updating an existing pull request',
+			);
+		}
 
 		let overwriteLocalBranch = !!options.force;
 		const localBranchExists = await Git.doesBranchExist(branchName);
@@ -172,6 +183,7 @@ export const pickCommand = new Command()
 				commits: pickedCommits,
 				title: title,
 				body: body,
+				webPR: options.web ?? false,
 			},
 			{ branchExists: localBranchExists },
 		);

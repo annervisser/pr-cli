@@ -109,7 +109,8 @@ async function getSummaryForSettings(
 	const updatePR = settings.pr && settings.updatePR;
 	const prUpdateString = updatePR ? `${colors.blue('update')} ` : '';
 	const prIcon = updatePR ? colors.blue('⟳') : check(settings.pr);
-	const prActionText = `${prIcon} ${prUpdateString}${draftString}pull request`;
+	const webString = settings.webPR ? `${colors.cyan('open in browser')} ` : '';
+	const prActionText = `${prIcon} ${prUpdateString}${draftString}${webString}pull request`;
 	const prOptions = prActionText + (settings.pr ? `: ${settings.title}` : '');
 
 	const summaryLines = [

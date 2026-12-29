@@ -68,26 +68,26 @@ async function getPullRequestInfoForCurrentBranch() {
 }
 
 async function createPullRequest(options: PullRequestOptions) {
-	const args: string[] = [];
-	options.baseBranch && args.push('--base', options.baseBranch);
-	options.draftPR && args.push('--draft');
-	options.web && args.push('--web');
+	await runCommand('gh', 'pr', 'create', ...getCreatePullRequestArgs(options));
+}
 
+export function getCreatePullRequestArgs(options: PullRequestOptions): string[] {
+	const args = ['--assignee', '@me'];
+	options.baseBranch && args.push('--base', options.baseBranch);
+
+	if (options.web) {
+		args.push('--web');
+		if (!options.autofill) args.push('--title', options.title);
+		return args;
+	}
+
+	options.draftPR && args.push('--draft');
 	if (options.autofill) {
 		args.push('--fill');
 	} else {
-		args.push('--title', options.title);
-		args.push('--body', options.body);
+		args.push('--title', options.title, '--body', options.body);
 	}
-
-	await runCommand(
-		'gh',
-		'pr',
-		'create',
-		'--assignee',
-		'@me',
-		...args,
-	);
+	return args;
 }
 
 async function editPullRequest(options: EditPullRequestOptions) {

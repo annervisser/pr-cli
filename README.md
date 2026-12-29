@@ -39,6 +39,11 @@ Create a GitHub pull request based on your current branch, like `gh pr create` b
   - Use the branch name
   - Type a custom one
 - Automatically generate PR body based on all commits
+- Use `pr-cli pr --web` to open GitHub's pull request creation screen in a browser. The generated
+  body is omitted in this mode so the repository's pull request template remains available for
+  editing.
+
+The `--web` option is also available on `pr-cli pick`. Web mode cannot be combined with `--draft`.
 
 ### Demo
 
