@@ -23,6 +23,7 @@ export type GitPickSettings = Readonly<{
 	pr: boolean;
 	draftPR: boolean;
 	updatePR: boolean;
+	webPR: boolean;
 	title: string;
 	body: string;
 }>;
@@ -79,6 +80,7 @@ export async function runCherryPick(
 				title: settings.title,
 				body: settings.body,
 				baseBranch: settings.upstreamBranch,
+				web: settings.webPR,
 				draftPR: settings.draftPR,
 			};
 			if (settings.updatePR) {
