@@ -6,6 +6,7 @@ import * as log from '@std/log';
 import * as semver from '@std/semver';
 import * as path from '@std/path';
 import { ensureDir } from '@std/fs/ensure-dir';
+import { findGumBinary } from './find-gum-binary.ts';
 
 interface GithubReleaseAsset {
 	name: string;
@@ -74,24 +75,28 @@ export const installDepsCommand = new Command()
 		log.info(colors.green(`Found release file ${matchedAsset.name}`));
 
 		log.info(colors.blue(`Downloading...`));
-		const tempDir = await Deno.makeTempDir();
-		const downloadFilePath = path.join(tempDir, matchedAsset.name);
-		const downloadFile = await Deno.open(downloadFilePath, { create: true, write: true });
+		const tempDir = await Deno.makeTempDir({ dir: binDir, prefix: '.gum-' });
+		try {
+			const download = await fetch(matchedAsset.browser_download_url);
+			if (!download.ok || !download.body) {
+				throw new Error(`Unable to download ${matchedAsset.name}: HTTP ${download.status}`);
+			}
+			const downloadFilePath = path.join(tempDir, matchedAsset.name);
+			const downloadFile = await Deno.open(downloadFilePath, {
+				createNew: true,
+				write: true,
+			});
+			await download.body.pipeTo(downloadFile.writable);
+			log.info(colors.blue(`Extracting...`));
+			await runCommand('tar', '-xzf', downloadFilePath, '-C', tempDir);
 
-		const download = await fetch(matchedAsset.browser_download_url);
-		if (!download.body) {
-			throw new Error('Invalid download response');
+			const binary = await findGumBinary(tempDir, matchedAsset.name);
+			log.info(colors.blue(`Moving gum binary to ${gumInstall}`));
+			await Deno.rename(binary, gumInstall);
+		} finally {
+			log.info(colors.gray(`Cleaning up in ${tempDir}`));
+			await Deno.remove(tempDir, { recursive: true });
 		}
-		await download.body.pipeTo(downloadFile.writable);
-
-		log.info(colors.blue(`Extracting...`));
-		await runCommand('tar', '-xzf', downloadFilePath, '-C', tempDir);
-
-		log.info(colors.blue(`Moving gum binary to ${gumInstall}`));
-		await Deno.rename(path.join(tempDir, 'gum'), gumInstall);
-
-		log.info(colors.gray(`Cleaning up in ${tempDir}`));
-		await Deno.remove(tempDir, { recursive: true });
 	});
 
 async function getExistingGumPaths(): Promise<string[]> {
